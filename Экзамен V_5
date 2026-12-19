@@ -2,36 +2,45 @@ import json
 from collections import defaultdict
 class Appointment:
     def __init__(self, row):
+    # Сохраняем данные приёма в атрибуты объекта
         self.__appointment_id = row["appointment_id"]
         self.status = row["status"]
         self.doctor = row["doctor_name"]
         self.patient = row["patient_name"]
         self.department = row["department"]
         self.cost = row["cost"]
+# Читаем данные из JSON-файла
 with open("V_5_data.json", encoding="utf-8") as file:
     rows = json.load(file)
+# Словари для агрегации данных: счётчики, суммы, списки цен
 counts = defaultdict(int)
 doctors = defaultdict(int)
 patients = defaultdict(int)
 costs = defaultdict(list)
 for row in rows:
     visit = Appointment(row)
-    counts[visit.status] += 1
+    counts[visit.status] += 1 # Считаем приёмы по статусам
+    # Учитываем стоимость только для завершённых приёмов
     if visit.status == "Completed":
         doctors[visit.doctor] += visit.cost
         patients[visit.patient] += visit.cost
         costs[visit.department].append(visit.cost)
+# Находим врача и пациента с наибольшими суммами
 doctor = max(doctors, key=doctors.get)
 patient = max(patients, key=patients.get)
+# Считаем среднюю стоимость
 average = {}
 for department, prices in costs.items():
     average[department] = sum(prices) / len(prices)
+# Отделение с минимальной средней ценой
 cheapest = min(average, key=average.get)
+# Формируем итоговый результат
 result = {
     "1. Приёмы по статусам": counts,
     "2. Врач с наибольшей суммой": {doctor: doctors[doctor]},
     "3. Пациент с наибольшими тратами": {patient: patients[patient]},
     "4. Минимальная средняя цена": {cheapest: average[cheapest]}
 }
+# Записываем результат в JSON-файл
 with open("result.json", "w", encoding="utf-8") as file:
     json.dump(result, file, ensure_ascii=False, indent=2)
